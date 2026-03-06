@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
+<title>City Collector - Khaled Edition</title>
+<style>
+  :root{ --panel: rgba(15, 23, 42, 0.95); --accent:#ffd166; --white: #f8fafc; --success: #22c55e; }
+  html,body{ height:100%; margin:0; font-family: 'Segoe UI', sans-serif; overflow:hidden; touch-action: none; background: #000; }
+  #container{ width:100%; height:100%; position:relative; }
+  
+  /* UI OVERLAYS */
+  .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 200; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); color: white; display: none; }
+  .menu-card { background: var(--panel); padding: 40px; border-radius: 24px; text-align: center; border: 3px solid var(--accent); min-width: 320px; box-shadow: 0 0 30px rgba(255, 209, 102, 0.2); }
+  
+  .btn { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 12px 25px; border-radius: 12px; cursor: pointer; font-weight: bold; transition: 0.2s; margin: 8px; min-width: 180px; font-size: 16px; pointer-events: auto;}
+  .btn:hover { background: var(--accent); color: #000; transform: scale(1.05); }
+  
+  /* HUD */
+  .hud { position:absolute; left:20px; top:20px; z-index:90; display:flex; flex-direction: column; gap:10px; pointer-events: none;}
+  .panel { background:var(--panel); padding:15px; border-radius:15px; color: var(--white); border: 1px solid rgba(255,255,255,0.1); pointer-events: auto; }
+  
+  /* CHAT BOX */
+  #chatBox { position: absolute; bottom: 100px; left: 20px; width: 280px; height: 120px; background: rgba(0,0,0,0.4); border-radius: 10px; padding: 10px; overflow-y: hidden; display: flex; flex-direction: column; justify-content: flex-end; font-size: 13px; color: #fff; pointer-events: none; z-index: 80; border: 1px solid rgba(255,255,255,0.1); }
+  .chat-msg { margin-bottom: 4px; animation: fadeIn 0.3s; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+
+  #pauseBtn { position: absolute; right: 20px; bottom: 20px; z-index: 100; width: 60px; height: 60px; border-radius: 50%; font-size: 24px;}
+  #shopBtn { position: absolute; right: 20px; top: 20px; z-index: 100; background: #fbbf24; color: #000; width: auto; font-weight: 800; border: 2px solid #000; }
+
+  /* MOBILE CONTROLS */
+  #mobile-ui { display: none; }
+  #joystick-zone { position: absolute; bottom: 50px; left: 50px; width: 120px; height: 120px; background: rgba(255,255,255,0.1); border-radius: 50%; z-index: 100; border: 2px solid rgba(255,255,255,0.2); }
+  #joystick-stick { position: absolute; top: 40px; left: 40px; width: 40px; height: 40px; background: var(--accent); border-radius: 50%; }
+  #jump-btn { position: absolute; bottom: 60px; right: 100px; width: 80px; height: 80px; background: rgba(255,255,255,0.1); border: 3px solid var(--white); border-radius: 50%; z-index: 100; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div id="container"></div>
+
+<div id="chatBox">
+  <div class="chat-msg" style="color:var(--accent)">[System] Welcome to City Collector by Khaled!</div>
+</div>
+
+<div id="startMenu" class="overlay" style="display:flex;">
+  <div class="menu-card">
+    <h1 style="color:var(--accent); margin-bottom: 30px;">CITY COLLECTOR</h1>
+    <button id="playBtn" class="btn" style="background:var(--success)">PLAY GAME</button><br/>
+    <button id="mainSettingsBtn" class="btn">SETTINGS</button><br/>
+    <button id="creditsBtn" class="btn">CREDITS</button>
+  </div>
+</div>
+
+<div id="shopMenu" class="overlay">
+  <div class="menu-card">
+    <h2 style="color:var(--accent)">CITY SHOP</h2>
+    <div style="margin-bottom: 15px; border-bottom: 1px solid #444; padding-bottom: 10px;">
+        <b>Pet Cube</b> ($50) <br/>
+        <button class="btn buy-btn" data-cost="50" data-type="pet">BUY PET</button>
+    </div>
+    <div style="margin-bottom: 15px;">
+        <b>Speed Boost</b> ($100) <br/>
+        <button class="btn buy-btn" data-cost="100" data-type="speed">BUY SPEED</button>
+    </div>
+    <button id="closeShop" class="btn" style="background: #ef4444;">CLOSE</button>
+  </div>
+</div>
+
+<div id="settingsMenu" class="overlay">
+  <div class="menu-card">
+    <h2 style="color:var(--accent)">SETTINGS</h2>
+    <button id="musicToggle" class="btn">MUSIC: ON</button><br/>
+    <button id="fullToggle" class="btn">FULLSCREEN: OFF</button><br/>
+    <button id="closeSettings" class="btn" style="background:var(--success)">BACK</button>
+  </div>
+</div>
+
+<div id="creditsMenu" class="overlay">
+  <div class="menu-card">
+    <h2 style="color:var(--accent)">CREDITS</h2>
+    <p>Created by: <b>khaled</b></p>
+    <p>Music & Code: Khaled </p>
+    <button id="closeCredits" class="btn">BACK</button>
+  </div>
+</div>
+
+<div id="pauseMenu" class="overlay">
+  <div class="menu-card">
+    <h2 style="color:var(--accent)">PAUSED</h2>
+    <button id="resumeBtn" class="btn" style="background:var(--success)">RESUME</button><br/>
+    <button id="leaveBtn" class="btn" style="background: #ef4444;">LEAVE</button>
+  </div>
+</div>
+
+<div class="hud">
+  <div class="panel">💰 Money: <span id="moneyDisplay" style="color:var(--accent); font-weight: 800;">$0</span></div>
+  <div class="panel" style="font-size: 14px;">🕒 <span id="timeDisplay">10:00 AM</span></div>
+</div>
+
+<button id="shopBtn" class="btn">🛒 SHOP</button>
+<button id="pauseBtn" class="btn">⚙️</button>
+
+<div id="mobile-ui">
+    <div id="joystick-zone"><div id="joystick-stick"></div></div>
+    <div id="jump-btn">JUMP</div>
+</div>
+
+<script src="https://unpkg.com/three@0.153.0/build/three.min.js"></script>
+<script>
+/** * CONFIG & STATE */
+const state = {
+  money: 0, speed: 13, jumpForce: 14, velocityY: 0, isGrounded: true, time: 10,
+  camOrbit: { theta: 0, phi: 0.9, radius: 15, min: 4, max: 50 },
+  keys: {}, joystick: { x: 0, y: 0, active: false },
+  pets: [], gameActive: false, musicEnabled: true, startTime: Date.now()
+};
+
+if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.getElementById('mobile-ui').style.display = 'block';
+
+/** * THREE.JS SETUP */
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1500);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+document.getElementById('container').appendChild(renderer.domElement);
+
+const amb = new THREE.AmbientLight(0xffffff, 0.9); scene.add(amb);
+const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.castShadow = true; scene.add(sun);
+
+// World
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.MeshStandardMaterial({ color: 0x2d5a27 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+for (let i = -3; i <= 3; i++) {
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(16, 2000), new THREE.MeshStandardMaterial({ color: 0x111111 }));
+    road.rotation.x = -Math.PI/2; road.position.set(i * 120, 0.06, 0); scene.add(road);
+    for(let j=0; j<8; j++){
+        const h = 30 + Math.random()*60;
+        const b = new THREE.Mesh(new THREE.BoxGeometry(30, h, 30), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+        b.position.set(i*120 + 50, h/2, (j-4)*200); b.castShadow = true; scene.add(b);
+    }
+}
+
+/** * PLAYER (Blue Hat, Black Pants, Happy Face) */
+const player = new THREE.Group();
+const torso = new THREE.Mesh(new THREE.BoxGeometry(1, 1.2, 0.6), new THREE.MeshStandardMaterial({ color: 0x3b82f6 }));
+torso.position.y = 1.6; player.add(torso);
+const head = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), new THREE.MeshStandardMaterial({ color: 0xffdbac }));
+head.position.y = 2.6; player.add(head);
+
+const brim = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.1, 1.1), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 }));
+brim.position.y = 3.0; player.add(brim);
+const topHat = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.4, 0.7), new THREE.MeshStandardMaterial({ color: 0x1d4ed8 }));
+topHat.position.y = 3.2; player.add(topHat);
+
+const eye = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshStandardMaterial({ color: 0x000 }));
+eye.position.set(-0.2, 2.7, 0.41); player.add(eye);
+const eyeR = eye.clone(); eyeR.position.x = 0.2; player.add(eyeR);
+const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.05, 0.1), new THREE.MeshStandardMaterial({ color: 0x000 }));
+mouth.position.set(0, 2.5, 0.41); player.add(mouth);
+
+const legL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1, 0.45), new THREE.MeshStandardMaterial({ color: 0x0a0a0a }));
+legL.position.set(-0.25, 0.5, 0); player.add(legL);
+const legR = legL.clone(); legR.position.x = 0.25; player.add(legR);
+scene.add(player);
+
+/** * COIN SYSTEM */
+const coins = [];
+function spawnCoin() {
+    const r = Math.random();
+    const playTime = (Date.now() - state.startTime) / 1000;
+    let data = { val: 5, col: 0xff4444 }; 
+    if (r < 0.005 && playTime > 3600) data = { val: 100, col: 0xffa500 }; 
+    else if (r < 0.1) data = { val: 10, col: 0x4444ff }; 
+    else if (r < 0.25) data = { val: 10, col: 0x44ff44 }; 
+    else if (r < 0.5) data = { val: 5, col: 0xaaff00 }; 
+
+    const c = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.2, 8, 16), new THREE.MeshStandardMaterial({ color: data.col, emissive: data.col, emissiveIntensity: 0.6 }));
+    c.position.set((Math.random()-0.5)*600, 1.5, (Math.random()-0.5)*600);
+    c.userData = { value: data.val };
+    scene.add(c); coins.push(c);
+}
+for(let i=0; i<40; i++) spawnCoin();
+
+/** * PET SYSTEM */
+function spawnPet() {
+    const p = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.6,0.6,0.6), new THREE.MeshStandardMaterial({color: Math.random()*0xffffff}));
+    p.add(body);
+    const e = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.1,0.1), new THREE.MeshStandardMaterial({color:0}));
+    e.position.set(-0.15,0.1,0.31); p.add(e);
+    const e2 = e.clone(); e2.position.x = 0.15; p.add(e2);
+    p.userData = { offset: new THREE.Vector3((Math.random()-0.5)*5, 0, 3) };
+    scene.add(p); state.pets.push(p);
+}
+
+/** * UI ACTIONS */
+function sendChat(msg) {
+    const box = document.getElementById('chatBox');
+    const div = document.createElement('div');
+    div.className = 'chat-msg';
+    div.innerHTML = msg;
+    box.appendChild(div);
+    if(box.childNodes.length > 5) box.removeChild(box.firstChild);
+}
+
+// Fixed Shop Button
+document.getElementById('shopBtn').onclick = () => { state.gameActive = false; document.getElementById('shopMenu').style.display = 'flex'; };
+document.getElementById('closeShop').onclick = () => { state.gameActive = true; document.getElementById('shopMenu').style.display = 'none'; };
+
+document.querySelectorAll('.buy-btn').forEach(b => {
+    b.onclick = () => {
+        const cost = parseInt(b.dataset.cost);
+        if(state.money >= cost) {
+            state.money -= cost; document.getElementById('moneyDisplay').innerText = `$${state.money}`;
+            if(b.dataset.type === 'pet') spawnPet();
+            if(b.dataset.type === 'speed') state.speed += 5;
+            sendChat(`<span style="color:var(--success)">[Shop] Purchased ${b.dataset.type}!</span>`);
+        } else {
+            sendChat(`<span style="color:#ef4444">[Shop] Not enough money!</span>`);
+        }
+    }
+});
+
+document.getElementById('playBtn').onclick = () => { document.getElementById('startMenu').style.display = 'none'; state.gameActive = true; initMusic(); };
+document.getElementById('pauseBtn').onclick = () => { state.gameActive = false; document.getElementById('pauseMenu').style.display = 'flex'; };
+document.getElementById('resumeBtn').onclick = () => { state.gameActive = true; document.getElementById('pauseMenu').style.display = 'none'; };
+document.getElementById('creditsBtn').onclick = () => document.getElementById('creditsMenu').style.display = 'flex';
+document.getElementById('closeCredits').onclick = () => document.getElementById('creditsMenu').style.display = 'none';
+document.getElementById('mainSettingsBtn').onclick = () => document.getElementById('settingsMenu').style.display = 'flex';
+document.getElementById('closeSettings').onclick = () => document.getElementById('settingsMenu').style.display = 'none';
+document.getElementById('leaveBtn').onclick = () => location.reload();
+
+/** * CHAT LOOP (Every 1 minute) */
+const tips = [
+    "[Khaled] Keep an eye out for orange coins! They are super rare.",
+    "[System] You can zoom in/out with the mouse wheel!",
+    "[System] Pets will follow you and look cute while you work.",
+    "[Khaled] Remember to visit the shop to get faster!"
+];
+setInterval(() => {
+    if(state.gameActive) {
+        const msg = tips[Math.floor(Math.random()*tips.length)];
+        sendChat(msg);
+    }
+}, 60000);
+
+/** * MAIN GAME LOOP */
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  if (!state.gameActive) return;
+  
+  const dt = Math.min(clock.getDelta(), 0.1);
+  state.time += dt * 0.05;
+  const angle = (state.time / 24) * Math.PI * 2 - Math.PI/2;
+  sun.position.set(Math.cos(angle)*150, Math.sin(angle)*150, 60);
+  const day = Math.max(0.2, Math.sin(angle));
+  scene.background = new THREE.Color(0xadd8e6).lerp(new THREE.Color(0x020617), 1 - day);
+  sun.intensity = day * 1.5;
+  document.getElementById('timeDisplay').innerText = `${Math.floor(state.time)%12 || 12}:${Math.floor((state.time%1)*60).toString().padStart(2,'0')} ${state.time >= 12 ? 'PM' : 'AM'}`;
+
+  const move = new THREE.Vector3();
+  if (state.keys['KeyW']) move.z -= 1; if (state.keys['KeyS']) move.z += 1;
+  if (state.keys['KeyA']) move.x -= 1; if (state.keys['KeyD']) move.x += 1;
+  if (move.lengthSq() > 0) {
+    move.normalize().applyAxisAngle(new THREE.Vector3(0,1,0), state.camOrbit.theta);
+    player.position.addScaledVector(move, state.speed * dt);
+    player.rotation.y = Math.atan2(move.x, move.z);
+  }
+
+  player.position.y += state.velocityY * dt;
+  if (player.position.y > 0) { state.velocityY -= 38 * dt; state.isGrounded = false; }
+  else { player.position.y = 0; state.velocityY = 0; state.isGrounded = true; }
+
+  // Pets
+  state.pets.forEach((p, i) => {
+    const target = player.position.clone().add(p.userData.offset.clone().applyAxisAngle(new THREE.Vector3(0,1,0), player.rotation.y));
+    p.position.lerp(target, 0.06);
+    p.position.y = player.position.y + 0.6 + Math.abs(Math.sin(Date.now()*0.004 + i)) * 0.4;
+    p.lookAt(player.position);
+  });
+
+  const ox = state.camOrbit.radius * Math.sin(state.camOrbit.phi) * Math.sin(state.camOrbit.theta);
+  const oy = state.camOrbit.radius * Math.cos(state.camOrbit.phi);
+  const oz = state.camOrbit.radius * Math.sin(state.camOrbit.phi) * Math.cos(state.camOrbit.theta);
+  camera.position.set(player.position.x + ox, player.position.y + oy + 2, player.position.z + oz);
+  camera.lookAt(player.position.x, player.position.y + 2.2, player.position.z);
+
+  for (let i = coins.length - 1; i >= 0; i--) {
+    coins[i].rotation.y += dt * 3;
+    if (player.position.distanceTo(coins[i].position) < 2.5) {
+      state.money += coins[i].userData.value;
+      document.getElementById('moneyDisplay').innerText = `$${state.money}`;
+      scene.remove(coins[i]); coins.splice(i, 1); spawnCoin();
+    }
+  }
+  renderer.render(scene, camera);
+}
+
+// Music
+let musicCtx, masterGain;
+function initMusic() {
+  if (musicCtx) return;
+  musicCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = musicCtx.createGain(); masterGain.gain.value = 0.05; masterGain.connect(musicCtx.destination);
+  setInterval(() => {
+    if (!state.musicEnabled || !state.gameActive) return;
+    const osc = musicCtx.createOscillator(); osc.type = 'triangle';
+    osc.frequency.setValueAtTime([261, 329, 392][Math.floor(Math.random()*3)], musicCtx.currentTime);
+    const g = musicCtx.createGain(); g.gain.exponentialRampToValueAtTime(0.0001, musicCtx.currentTime + 4);
+    osc.connect(g); g.connect(masterGain); osc.start(); osc.stop(musicCtx.currentTime + 4);
+  }, 4500);
+}
+
+/** * CONTROLS */
+let isRightDrag = false;
+window.addEventListener('mousedown', e => { if(e.button === 2) isRightDrag = true; });
+window.addEventListener('mouseup', e => { if(e.button === 2) isRightDrag = false; });
+window.addEventListener('mousemove', e => {
+  if (isRightDrag && state.gameActive) {
+    state.camOrbit.theta -= e.movementX * 0.007;
+    state.camOrbit.phi = THREE.MathUtils.clamp(state.camOrbit.phi - e.movementY * 0.007, 0.1, Math.PI/2 - 0.1);
+  }
+});
+window.addEventListener('wheel', e => {
+    state.camOrbit.radius = THREE.MathUtils.clamp(state.camOrbit.radius + e.deltaY * 0.06, state.camOrbit.min, state.camOrbit.max);
+});
+window.addEventListener('keydown', e => { state.keys[e.code] = true; if(e.code === 'Space') { if(state.isGrounded) {state.velocityY = state.jumpForce; state.isGrounded = false;}} });
+window.addEventListener('keyup', e => state.keys[e.code] = false);
+window.addEventListener('contextmenu', e => e.preventDefault());
+
+animate();
+window.addEventListener('resize', () => { camera.aspect = window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+</script>
+</body>
+</html>
